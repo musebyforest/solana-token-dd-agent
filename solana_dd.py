@@ -185,6 +185,37 @@ def largest_via_program_accounts(mint):
             "amounts_raw_top": amounts[:20]}
 
 
+def holder_concentration(supply, largest):
+    """Holder-concentration metrics from getTokenSupply + getTokenLargestAccounts
+    (or the getProgramAccounts fallback shape). Returns a dict of metrics;
+    missing/zero inputs yield missing keys rather than crashes."""
+    out = {}
+    supply_val = (supply or {}).get("value") or {}
+    supply_ui = supply_val.get("uiAmount")
+    if supply_ui is None:
+        supply_ui = (supply or {}).get("uiAmount")
+    if supply_ui is not None:
+        out["supply_ui"] = supply_ui
+    supply_raw = supply_val.get("amount")
+    raw_top = (largest or {}).get("amounts_raw_top")
+    if raw_top and supply_raw:
+        # Program-accounts fallback: raw amounts over raw supply.
+        total_raw = int(supply_raw)
+        if total_raw > 0:
+            out["top10_holder_share"] = sum(raw_top[:10]) / total_raw
+            out["largest_account_share"] = raw_top[0] / total_raw
+            holders_total = (largest or {}).get("holders_total")
+            if holders_total is not None:
+                out["holders_total"] = holders_total
+    else:
+        accts = (largest or {}).get("value") or []
+        if accts and supply_ui:
+            top10 = sum(a.get("uiAmount") or 0 for a in accts[:10])
+            out["top10_holder_share"] = top10 / supply_ui
+            out["largest_account_share"] = (accts[0].get("uiAmount") or 0) / supply_ui
+    return out
+
+
 def fmt_usd(x):
     if x is None:
         return "n/a"
@@ -212,11 +243,11 @@ def risk_flags(m):
         flags.append(("MEDIUM", f"24h volume is {vol/liq:,.1f}x top-pair liquidity — churn is "
                                  "high relative to depth; verify it is not wash activity."))
     age = m.get("pair_age_days")
-    if age is not None and age < 7:
+    if age is not None and 0 <= age < 7:
         flags.append(("MEDIUM", f"Top pair is only {age:.1f} days old — little trading history."))
     tx = m.get("txns_h24") or {}
     buys, sells = tx.get("buys"), tx.get("sells")
-    if buys is not None and sells:
+    if buys is not None and sells is not None and (buys or sells):
         ratio = buys / max(sells, 1)
         if ratio > 3 or ratio < 0.33:
             flags.append(("MEDIUM", f"24h buy/sell count ratio is {ratio:.2f} ({buys} buys / "
@@ -372,23 +403,7 @@ def main():
             except Exception as e2:
                 sources["solana_rpc_largest_fallback_error"] = f"{type(e2).__name__}: {e2}"[:200]
         if supply is not None or largest is not None:
-            # getTokenSupply result wraps the amount: {context, value:{uiAmount}}
-            m["supply_ui"] = ((supply or {}).get("value") or {}).get("uiAmount") \
-                or (supply or {}).get("uiAmount")
-            supply_raw = ((supply or {}).get("value") or {}).get("amount")
-            raw_top = (largest or {}).get("amounts_raw_top")
-            if raw_top and supply_raw:
-                # Program-accounts fallback: raw amounts over raw supply.
-                total_raw = int(supply_raw)
-                m["top10_holder_share"] = sum(raw_top[:10]) / total_raw
-                m["largest_account_share"] = raw_top[0] / total_raw
-                m["holders_total"] = (largest or {}).get("holders_total")
-            else:
-                accts = (largest or {}).get("value") or []
-                if accts and m.get("supply_ui"):
-                    top10 = sum(a.get("uiAmount") or 0 for a in accts[:10])
-                    m["top10_holder_share"] = top10 / m["supply_ui"]
-                    m["largest_account_share"] = (accts[0].get("uiAmount") or 0) / m["supply_ui"]
+            m.update(holder_concentration(supply, largest))
             sources["solana_rpc"] = SOLANA_RPC
 
     m["sources"] = sources
