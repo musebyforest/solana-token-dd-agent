@@ -1,0 +1,105 @@
+{
+  "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  "coin_id": "bonk",
+  "fetched_at_utc": "2026-12-08T06:40:48.974534+00:00",
+  "symbol": "Bonk",
+  "name": "Bonk",
+  "price_usd": 1.945e-06,
+  "liquidity_usd": 187959.44,
+  "volume_h24": 407973.75,
+  "fdv": 172843985,
+  "market_cap_dex": 171155013,
+  "txns_h24": {
+    "buys": 6836,
+    "sells": 7688
+  },
+  "price_change_h24": 0.05,
+  "top_pair": {
+    "dex": "orca",
+    "pair_address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+    "quote": "SOL",
+    "url": "https://dexscreener.com/solana/5zpyutju9ee6jfymdgok7f6s5kczqtc9fomp3uekuya9"
+  },
+  "pair_age_days": 1443.6530786966678,
+  "total_liquidity_usd": 663601.14,
+  "categories": [
+    "BNB Chain Ecosystem",
+    "Solana Ecosystem",
+    "Polygon Ecosystem",
+    "Meme",
+    "Arbitrum Ecosystem",
+    "Ethereum Ecosystem",
+    "Aptos Ecosystem",
+    "Dog-Themed",
+    "Solana Meme",
+    "Neon Ecosystem",
+    "GMCI Meme Index",
+    "GMCI Index",
+    "Made in USA",
+    "Unichain Ecosystem",
+    "Coinbase 50 Index",
+    "4chan-Themed"
+  ],
+  "cg_market_cap": 171195937,
+  "cg_total_volume": 20532982,
+  "cg_price_change_7d": -11.06776,
+  "cg_price_change_30d": -30.16019,
+  "homepage": "https://www.bonkcoin.com/",
+  "cg_price_usd": 1.94e-06,
+  "cg_change_24h": -0.5260710629840593,
+  "comparables": [
+    {
+      "id": "dogecoin",
+      "symbol": "DOGE",
+      "market_cap": 7651445059,
+      "change_24h": -3.13184
+    },
+    {
+      "id": "shiba-inu",
+      "symbol": "SHIB",
+      "market_cap": 1946377875,
+      "change_24h": -0.92201
+    },
+    {
+      "id": "pepe",
+      "symbol": "PEPE",
+      "market_cap": 1512129733,
+      "change_24h": -1.10235
+    },
+    {
+      "id": "memecore",
+      "symbol": "M",
+      "market_cap": 1451108634,
+      "change_24h": 25.89444
+    }
+  ],
+  "oc_price_usd": 1.942533874e-06,
+  "oc_fdv_usd": 170931834.97085,
+  "oc_market_cap_usd": 170931834.970854,
+  "oc_total_reserve_usd": 1298467.1721746484,
+  "oc_volume_h24": 931390.192900648,
+  "oc_pools_page1": 20,
+  "supply_ui": 87994262176927.6,
+  "top10_holder_share": 0.41050943133963197,
+  "largest_account_share": 0.10395104120404947,
+  "holders_total": 2130910,
+  "sources": {
+    "dexscreener_pairs": 30,
+    "coingecko_contract_lookup": "CoinGecko Analyst API",
+    "coingecko_price": "CoinGecko Analyst API",
+    "coingecko_onchain": "CoinGecko Analyst API",
+    "solana_rpc_largest_error": "HTTPError: HTTP Error 429: Too Many Requests",
+    "solana_rpc_largest_fallback": "getProgramAccounts amounts",
+    "solana_rpc": "https://api.mainnet-beta.solana.com"
+  },
+  "risk_flags": [
+    {
+      "level": "HIGH",
+      "note": "FDV/liquidity ratio is 920x (FDV $172.84M vs liquidity $188.0K): most supply is not backed by tradable depth."
+    },
+    {
+      "level": "MEDIUM",
+      "note": "Top-10 token accounts hold 41.1% of supply."
+    }
+  ]
+}

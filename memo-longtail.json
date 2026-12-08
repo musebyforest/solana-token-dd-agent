@@ -1,0 +1,65 @@
+{
+  "mint": "yPcCWoEKbnneXfHTJ713d3Zm2deDFCbxrBvEE2Mpump",
+  "coin_id": null,
+  "fetched_at_utc": "2026-12-08T06:48:02.109298+00:00",
+  "symbol": "WAJ",
+  "name": "We Are Jacky",
+  "price_usd": 3.964e-06,
+  "liquidity_usd": 3053.52,
+  "volume_h24": 45622.12,
+  "fdv": 3965,
+  "market_cap_dex": 3965,
+  "txns_h24": {
+    "buys": 1557,
+    "sells": 1099
+  },
+  "price_change_h24": -83.74,
+  "top_pair": {
+    "dex": "pumpswap",
+    "pair_address": "9KuPdBzG94L6racE73qxyGFrbeKavH5QK6aZ1Jh3ZkNQ",
+    "quote": "SOL",
+    "url": "https://dexscreener.com/solana/9kupdbzg94l6race73qxygfrbekavh5qk6az1jh3zknq"
+  },
+  "pair_age_days": 0.01527230551260489,
+  "total_liquidity_usd": 3053.61,
+  "oc_price_usd": 4.040435117e-06,
+  "oc_fdv_usd": 4040.4349741113,
+  "oc_market_cap_usd": null,
+  "oc_total_reserve_usd": 1990.791004872322,
+  "oc_volume_h24": 94855.5549210455,
+  "oc_pools_page1": 5,
+  "supply_ui": 946318015.685442,
+  "top10_holder_share": 0.9074505399685922,
+  "largest_account_share": 0.6000405623573435,
+  "holders_total": 970,
+  "sources": {
+    "dexscreener_pairs": 6,
+    "coingecko_contract_error": "HTTPError: HTTP Error 404: Not Found",
+    "coingecko_onchain": "CoinGecko Analyst API",
+    "solana_rpc_largest_error": "HTTPError: HTTP Error 429: Too Many Requests",
+    "solana_rpc_largest_fallback": "getProgramAccounts amounts",
+    "solana_rpc": "https://api.mainnet-beta.solana.com"
+  },
+  "risk_flags": [
+    {
+      "level": "HIGH",
+      "note": "Thin liquidity: top-pair liquidity is $3.1K (< $50K). Exits can move price sharply."
+    },
+    {
+      "level": "MEDIUM",
+      "note": "24h volume is 14.9x top-pair liquidity \u2014 churn is high relative to depth; verify it is not wash activity."
+    },
+    {
+      "level": "MEDIUM",
+      "note": "Top pair is only 0.0 days old \u2014 little trading history."
+    },
+    {
+      "level": "HIGH",
+      "note": "Top-10 token accounts hold 90.7% of supply \u2014 concentrated; a single exit can crater price."
+    },
+    {
+      "level": "MEDIUM",
+      "note": "24h price change is -83.7% \u2014 extreme move; check for news or manipulation before acting."
+    }
+  ]
+}

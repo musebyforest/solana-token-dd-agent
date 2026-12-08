@@ -24,8 +24,10 @@ marks the missing source instead of guessing.
 """
 
 import argparse
+import base64
 import json
 import os
+import struct
 import sys
 import time
 import urllib.error
@@ -35,6 +37,11 @@ from datetime import datetime, timezone
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) solana-dd-agent/0.1",
       "Accept": "application/json"}
 SOLANA_RPC = os.environ.get("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
+# Public mainnet endpoints rotated on rate-limit/failure; env override stays
+# first. (publicnode/ankr/drpc dropped 2026-12: they now gate these methods
+# behind personal keys or paid plans.)
+SOLANA_RPCS = [SOLANA_RPC,
+               "https://solana.api.onfinality.io/public"]
 
 
 def fetch_json(url, headers=None, data=None, timeout=25):
@@ -44,25 +51,33 @@ def fetch_json(url, headers=None, data=None, timeout=25):
 
 
 def cg_get(path):
-    """CoinGecko GET: Analyst pro API if a key is configured, else Demo API."""
+    """CoinGecko GET: Analyst pro API if a key is configured, else Demo API.
+    One retry on timeout — the pro API occasionally stalls on first hit."""
     key = os.environ.get("COINGECKO_API_KEY", "").strip()
     if key:
-        return fetch_json(f"https://pro-api.coingecko.com/api/v3{path}",
-                          headers={"x-cg-pro-api-key": key}), "CoinGecko Analyst API"
-    demo_key = os.environ.get("COINGECKO_DEMO_API_KEY", "").strip()
-    hdrs = {"x-cg-demo-api-key": demo_key} if demo_key else {}
-    return fetch_json(f"https://api.coingecko.com/api/v3{path}", headers=hdrs), "CoinGecko Demo API"
+        url, hdrs, label = (f"https://pro-api.coingecko.com/api/v3{path}",
+                            {"x-cg-pro-api-key": key}, "CoinGecko Analyst API")
+    else:
+        demo_key = os.environ.get("COINGECKO_DEMO_API_KEY", "").strip()
+        url = f"https://api.coingecko.com/api/v3{path}"
+        hdrs = {"x-cg-demo-api-key": demo_key} if demo_key else {}
+        label = "CoinGecko Demo API"
+    try:
+        return fetch_json(url, headers=hdrs, timeout=40), label
+    except (TimeoutError, urllib.error.URLError):
+        time.sleep(3)
+        return fetch_json(url, headers=hdrs, timeout=40), label
 
 
 def solana_rpc_batch(calls):
     body = json.dumps([{"jsonrpc": "2.0", "id": i + 1, "method": mth, "params": prm}
                        for i, (mth, prm) in enumerate(calls)]).encode()
     last = None
-    for attempt in range(3):
+    for attempt, endpoint in enumerate(SOLANA_RPCS):
         if attempt:
-            time.sleep(8 * attempt)
+            time.sleep(2 * attempt)
         try:
-            out = fetch_json(SOLANA_RPC, headers={"Content-Type": "application/json"},
+            out = fetch_json(endpoint, headers={"Content-Type": "application/json"},
                              data=body, timeout=40)
             by_id = {r.get("id"): r for r in out}
             results = []
@@ -80,18 +95,90 @@ def solana_rpc_batch(calls):
 def solana_rpc(method, params):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     last = None
-    for attempt, endpoint in enumerate([SOLANA_RPC, SOLANA_RPC, SOLANA_RPC]):
-        if attempt:
-            time.sleep(3 * attempt)
+    # Two rounds over the endpoints: public mainnet rate-limits expensive
+    # calls (getTokenLargestAccounts) per method, so a spaced retry often
+    # succeeds where an immediate one 429s.
+    for round_ in range(2):
+        for attempt, endpoint in enumerate(SOLANA_RPCS):
+            if round_ or attempt:
+                time.sleep(4 * (round_ + 1) + 2 * attempt)
+            try:
+                out = fetch_json(endpoint, headers={"Content-Type": "application/json"},
+                                 data=body, timeout=40)
+                if "error" in out:
+                    raise RuntimeError(str(out["error"])[:200])
+                return out.get("result")
+            except Exception as e:
+                last = e
+    raise last
+
+
+def largest_via_program_accounts(mint):
+    """Holder concentration fallback: fetch every SPL token account for the
+    mint with dataSlice limited to the amount field (offset 64, u64 LE),
+    then shape the top-20 amounts like getTokenLargestAccounts' result.
+    Single attempt on the primary endpoint — this call is heavy and public
+    endpoints reject it for mints with very many accounts."""
+    # Classic SPL Token and Token-2022 both lay out token accounts with the
+    # mint pubkey first and the u64 amount at offset 64; try both programs
+    # (new long-tail mints are often Token-2022). No dataSize filter:
+    # Token-2022 accounts with extensions are larger than 165 bytes.
+    accts = []
+    last_err = None
+    for program in ("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                    "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"):
+        body = json.dumps({
+            "jsonrpc": "2.0", "id": 1, "method": "getProgramAccounts",
+            "params": [program, {
+                "encoding": "base64",
+                "dataSlice": {"offset": 64, "length": 8},
+                "filters": [{"memcmp": {"offset": 0, "bytes": mint}}],
+            }],
+        }).encode()
         try:
-            out = fetch_json(endpoint, headers={"Content-Type": "application/json"},
-                             data=body, timeout=40)
+            # Streamed read with retries: mints with millions of holders
+            # return ~500MB here, and one-shot reads truncate.
+            out = None
+            for _try in range(3):
+                try:
+                    req = urllib.request.Request(
+                        SOLANA_RPC, data=body,
+                        headers={**UA, "Content-Type": "application/json"})
+                    chunks = []
+                    with urllib.request.urlopen(req, timeout=180) as resp:
+                        while True:
+                            chunk = resp.read(1 << 20)
+                            if not chunk:
+                                break
+                            chunks.append(chunk)
+                    out = json.loads(b"".join(chunks).decode())
+                    break
+                except Exception as e:
+                    last_err = e
+                    time.sleep(5)
+            if out is None:
+                raise RuntimeError(str(last_err)[:200])
             if "error" in out:
                 raise RuntimeError(str(out["error"])[:200])
-            return out.get("result")
+            accts = out.get("result") or []
+            if accts:
+                break
         except Exception as e:
-            last = e
-    raise last
+            last_err = e
+    if not accts:
+        raise RuntimeError(f"no token accounts returned ({last_err})")
+    amounts = []
+    for a in accts:
+        raw = base64.b64decode(((a.get("account") or {}).get("data") or [""])[0])
+        if len(raw) == 8:
+            amounts.append(struct.unpack("<Q", raw)[0])
+    amounts.sort(reverse=True)
+    # uiAmount needs decimals; caller divides by supply_ui, so return raw
+    # amounts scaled by the same factor via a supply-relative trick: store
+    # raw amounts and let the caller convert with supply raw amount.
+    return {"value": [{"uiAmount": None, "amount_raw": amt} for amt in amounts[:20]],
+            "holders_total": len(amounts),
+            "amounts_raw_top": amounts[:20]}
 
 
 def fmt_usd(x):
@@ -237,20 +324,68 @@ def main():
         except Exception as e:
             sources["coingecko_comparables_error"] = f"{type(e).__name__}: {e}"[:200]
 
-    # --- Solana RPC: supply + holder concentration ---
+    # --- CoinGecko onchain (Analyst): token + pools, covers unlisted long tail ---
     if args.mint:
         try:
-            supply, largest = solana_rpc_batch(
-                [("getTokenSupply", [args.mint]), ("getTokenLargestAccounts", [args.mint])])
-            m["supply_ui"] = (supply or {}).get("uiAmount")
-            accts = (largest or {}).get("value") or []
-            if accts and m.get("supply_ui"):
-                top10 = sum(a.get("uiAmount") or 0 for a in accts[:10])
-                m["top10_holder_share"] = top10 / m["supply_ui"]
-                m["largest_account_share"] = (accts[0].get("uiAmount") or 0) / m["supply_ui"]
-            sources["solana_rpc"] = SOLANA_RPC
+            oc, src = cg_get(f"/onchain/networks/solana/tokens/{args.mint}")
+            at = ((oc.get("data") or {}).get("attributes")) or {}
+            m["oc_price_usd"] = float(at["price_usd"]) if at.get("price_usd") else None
+            m["oc_fdv_usd"] = float(at["fdv_usd"]) if at.get("fdv_usd") else None
+            m["oc_market_cap_usd"] = float(at["market_cap_usd"]) if at.get("market_cap_usd") else None
+            m["oc_total_reserve_usd"] = float(at["total_reserve_in_usd"]) if at.get("total_reserve_in_usd") else None
+            vol = at.get("volume_usd") or {}
+            m["oc_volume_h24"] = float(vol["h24"]) if vol.get("h24") else None
+            pools, _ = cg_get(f"/onchain/networks/solana/tokens/{args.mint}/pools?page=1")
+            plist = pools.get("data") or []
+            m["oc_pools_page1"] = len(plist)
+            sources["coingecko_onchain"] = src
         except Exception as e:
-            sources["solana_rpc_error"] = f"{type(e).__name__}: {e}"[:200]
+            sources["coingecko_onchain_error"] = f"{type(e).__name__}: {e}"[:200]
+
+    # --- Solana RPC: supply + holder concentration ---
+    # Called individually (not batched): public mainnet rate-limits
+    # getTokenLargestAccounts per method, and a batch attempt would burn
+    # that budget before the spaced retry. The largest-accounts call goes
+    # last, after a pause, so it meets a fresher rate window.
+    if args.mint:
+        supply = largest = None
+        try:
+            supply = solana_rpc("getTokenSupply", [args.mint])
+        except Exception as e:
+            sources["solana_rpc_supply_error"] = f"{type(e).__name__}: {e}"[:200]
+        time.sleep(15)
+        try:
+            largest = solana_rpc("getTokenLargestAccounts", [args.mint])
+        except Exception as e:
+            sources["solana_rpc_largest_error"] = f"{type(e).__name__}: {e}"[:200]
+            # Fallback: read token-account amounts directly via
+            # getProgramAccounts (dataSlice = amount field only) and compute
+            # concentration ourselves. Feasible for long-tail mints with a
+            # modest holder count; heavy mints fail honestly into the memo.
+            try:
+                largest = largest_via_program_accounts(args.mint)
+                sources["solana_rpc_largest_fallback"] = "getProgramAccounts amounts"
+            except Exception as e2:
+                sources["solana_rpc_largest_fallback_error"] = f"{type(e2).__name__}: {e2}"[:200]
+        if supply is not None or largest is not None:
+            # getTokenSupply result wraps the amount: {context, value:{uiAmount}}
+            m["supply_ui"] = ((supply or {}).get("value") or {}).get("uiAmount") \
+                or (supply or {}).get("uiAmount")
+            supply_raw = ((supply or {}).get("value") or {}).get("amount")
+            raw_top = (largest or {}).get("amounts_raw_top")
+            if raw_top and supply_raw:
+                # Program-accounts fallback: raw amounts over raw supply.
+                total_raw = int(supply_raw)
+                m["top10_holder_share"] = sum(raw_top[:10]) / total_raw
+                m["largest_account_share"] = raw_top[0] / total_raw
+                m["holders_total"] = (largest or {}).get("holders_total")
+            else:
+                accts = (largest or {}).get("value") or []
+                if accts and m.get("supply_ui"):
+                    top10 = sum(a.get("uiAmount") or 0 for a in accts[:10])
+                    m["top10_holder_share"] = top10 / m["supply_ui"]
+                    m["largest_account_share"] = (accts[0].get("uiAmount") or 0) / m["supply_ui"]
+            sources["solana_rpc"] = SOLANA_RPC
 
     m["sources"] = sources
     flags = risk_flags(m)
@@ -277,6 +412,7 @@ def main():
         ("Top pair age", f"{m['pair_age_days']:.1f} days" if m.get("pair_age_days") is not None else "n/a"),
         ("Supply (Solana RPC)", f"{m['supply_ui']:,.0f}" if m.get("supply_ui") else "n/a"),
         ("Top-10 holder share", f"{m['top10_holder_share']*100:.1f}%" if m.get("top10_holder_share") is not None else "n/a"),
+        ("Token accounts (holders)", f"{m['holders_total']:,}" if m.get("holders_total") else "n/a"),
     ]
     for k, v in rows:
         L.append(f"- {k}: {v}")
@@ -285,6 +421,13 @@ def main():
         L += ["", f"Top pair: {tp['dex']} vs {tp['quote']} — {tp['url']}"]
     if m.get("categories"):
         L += ["", f"Categories (CoinGecko): {', '.join(m['categories'])}"]
+    if m.get("oc_price_usd") is not None or m.get("oc_total_reserve_usd") is not None:
+        L += ["", "## Onchain view (CoinGecko onchain / GeckoTerminal)", ""]
+        L.append(f"- Onchain price: {fmt_usd(m.get('oc_price_usd'))}")
+        L.append(f"- Onchain FDV: {fmt_usd(m.get('oc_fdv_usd'))}")
+        L.append(f"- Total reserve across pools: {fmt_usd(m.get('oc_total_reserve_usd'))}")
+        L.append(f"- Onchain 24h volume: {fmt_usd(m.get('oc_volume_h24'))}")
+        L.append(f"- Pools (first page): {m.get('oc_pools_page1', 'n/a')}")
     if m.get("comparables"):
         L += ["", "## Same-category comparables (CoinGecko, by market cap)", ""]
         for c in m["comparables"]:
@@ -297,6 +440,7 @@ def main():
     for k, v in sources.items():
         L.append(f"- {k}: {v}")
     L += ["", "_Generated by the Solana Token Due-Diligence Agent. "
+              "Market data by [CoinGecko](https://www.coingecko.com). "
               "Figures are point-in-time API responses; verify before acting. Not financial advice._", ""]
     memo = "\n".join(L)
 
