@@ -1,27 +1,27 @@
 {
   "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
   "coin_id": "jupiter-exchange-solana",
-  "fetched_at_utc": "2026-12-08T06:49:44.358068+00:00",
+  "fetched_at_utc": "2026-12-08T07:09:36.004721+00:00",
   "symbol": "JUP",
   "name": "Jupiter",
-  "price_usd": 0.2024,
-  "liquidity_usd": 1389243.8,
-  "volume_h24": 847592.64,
-  "fdv": 1417352871,
-  "market_cap_dex": 672104564,
+  "price_usd": 0.2014,
+  "liquidity_usd": 1385186.69,
+  "volume_h24": 826469.96,
+  "fdv": 1410233511,
+  "market_cap_dex": 668728584,
   "txns_h24": {
-    "buys": 459,
-    "sells": 497
+    "buys": 462,
+    "sells": 473
   },
-  "price_change_h24": -5.4,
+  "price_change_h24": -4.39,
   "top_pair": {
     "dex": "meteora",
     "pair_address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
     "quote": "SOL",
     "url": "https://dexscreener.com/solana/c8gr6auuq9hedsyjzoepncdjpojpzwqg5mtqbeounnwg"
   },
-  "pair_age_days": 1041.6596282190478,
-  "total_liquidity_usd": 2593170.82,
+  "pair_age_days": 1041.673420443197,
+  "total_liquidity_usd": 2587966.26,
   "categories": [
     "Decentralized Exchange (DEX)",
     "Exchange-based Tokens",
@@ -35,59 +35,59 @@
     "Made in USA",
     "Unichain Ecosystem"
   ],
-  "cg_market_cap": 671292573,
-  "cg_total_volume": 38164032,
-  "cg_price_change_7d": -17.05927,
-  "cg_price_change_30d": -15.81665,
+  "cg_market_cap": 669638152,
+  "cg_total_volume": 38193015,
+  "cg_price_change_7d": -16.44138,
+  "cg_price_change_30d": -15.85238,
   "homepage": null,
-  "cg_price_usd": 0.202214,
-  "cg_change_24h": -5.113082207697551,
+  "cg_price_usd": 0.201623,
+  "cg_change_24h": -4.873635010749047,
   "comparables": [
     {
       "id": "hyperliquid",
       "symbol": "HYPE",
-      "market_cap": 14084869129,
-      "change_24h": -5.35317
+      "market_cap": 14093650126,
+      "change_24h": -5.7089
     },
     {
       "id": "uniswap",
       "symbol": "UNI",
-      "market_cap": 2393552393,
-      "change_24h": -3.18412
+      "market_cap": 2392708558,
+      "change_24h": -2.97649
     },
     {
       "id": "aster-2",
       "symbol": "ASTER",
-      "market_cap": 1014338082,
-      "change_24h": -0.38432
+      "market_cap": 1013699554,
+      "change_24h": 0.08416
     },
     {
       "id": "pump-fun",
       "symbol": "PUMP",
-      "market_cap": 823255494,
-      "change_24h": -1.968
+      "market_cap": 821722135,
+      "change_24h": -1.91587
     }
   ],
-  "oc_price_usd": 0.2029968347,
-  "oc_fdv_usd": 1392859813.02717,
-  "oc_market_cap_usd": 673821441.683221,
-  "oc_total_reserve_usd": 3138277.7603279506,
-  "oc_volume_h24": 3447811.27231125,
+  "oc_price_usd": 0.2011930554,
+  "oc_fdv_usd": 1380483208.04521,
+  "oc_market_cap_usd": 667834032.37319,
+  "oc_total_reserve_usd": 3137304.542931321,
+  "oc_volume_h24": 3372305.84190889,
   "oc_pools_page1": 20,
-  "supply_ui": 6861485377.813954,
+  "supply_ui": 6861485377.767635,
   "sources": {
     "dexscreener_pairs": 30,
     "coingecko_contract_lookup": "CoinGecko Analyst API",
     "coingecko_price": "CoinGecko Analyst API",
     "coingecko_onchain": "CoinGecko Analyst API",
     "solana_rpc_largest_error": "HTTPError: HTTP Error 429: Too Many Requests",
-    "solana_rpc_largest_fallback_error": "RuntimeError: no token accounts returned (IncompleteRead(490441737 bytes read))",
+    "solana_rpc_largest_fallback_error": "RuntimeError: no token accounts returned (HTTP Error 429: Too Many Requests)",
     "solana_rpc": "https://api.mainnet-beta.solana.com"
   },
   "risk_flags": [
     {
       "level": "HIGH",
-      "note": "FDV/liquidity ratio is 1,020x (FDV $1.42B vs liquidity $1.39M): most supply is not backed by tradable depth."
+      "note": "FDV/liquidity ratio is 1,018x (FDV $1.41B vs liquidity $1.39M): most supply is not backed by tradable depth."
     }
   ]
 }

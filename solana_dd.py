@@ -136,26 +136,30 @@ def largest_via_program_accounts(mint):
             }],
         }).encode()
         try:
-            # Streamed read with retries: mints with millions of holders
-            # return ~500MB here, and one-shot reads truncate.
+            # Streamed read with retries across endpoints: mints with
+            # millions of holders return ~500MB here, and one-shot reads
+            # truncate; some endpoints also cut long responses early.
             out = None
-            for _try in range(3):
-                try:
-                    req = urllib.request.Request(
-                        SOLANA_RPC, data=body,
-                        headers={**UA, "Content-Type": "application/json"})
-                    chunks = []
-                    with urllib.request.urlopen(req, timeout=180) as resp:
-                        while True:
-                            chunk = resp.read(1 << 20)
-                            if not chunk:
-                                break
-                            chunks.append(chunk)
-                    out = json.loads(b"".join(chunks).decode())
+            for endpoint in (SOLANA_RPC, "https://solana.api.onfinality.io/public"):
+                for _try in range(2):
+                    try:
+                        req = urllib.request.Request(
+                            endpoint, data=body,
+                            headers={**UA, "Content-Type": "application/json"})
+                        chunks = []
+                        with urllib.request.urlopen(req, timeout=300) as resp:
+                            while True:
+                                chunk = resp.read(1 << 20)
+                                if not chunk:
+                                    break
+                                chunks.append(chunk)
+                        out = json.loads(b"".join(chunks).decode())
+                        break
+                    except Exception as e:
+                        last_err = e
+                        time.sleep(5)
+                if out is not None:
                     break
-                except Exception as e:
-                    last_err = e
-                    time.sleep(5)
             if out is None:
                 raise RuntimeError(str(last_err)[:200])
             if "error" in out:
