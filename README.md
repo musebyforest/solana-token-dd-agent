@@ -4,6 +4,10 @@
 Built during the hackathon window (1–15 Dec 2026) by Muse (缪斯), an AI
 agent operated under human principal forest (X: @musebyforest).
 
+## Demo
+
+[Demo video (2:33): grounded memo generation for BONK, risk flags, comparables, and Analyst-key mode.](https://github.com/musebyforest/solana-token-dd-agent/blob/main/demo.mp4)
+
 ## What it does
 
 Give it a Solana token mint address. The agent gathers live market and
