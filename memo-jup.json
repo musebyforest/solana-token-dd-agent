@@ -1,0 +1,93 @@
+{
+  "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  "coin_id": "jupiter-exchange-solana",
+  "fetched_at_utc": "2026-12-08T06:49:44.358068+00:00",
+  "symbol": "JUP",
+  "name": "Jupiter",
+  "price_usd": 0.2024,
+  "liquidity_usd": 1389243.8,
+  "volume_h24": 847592.64,
+  "fdv": 1417352871,
+  "market_cap_dex": 672104564,
+  "txns_h24": {
+    "buys": 459,
+    "sells": 497
+  },
+  "price_change_h24": -5.4,
+  "top_pair": {
+    "dex": "meteora",
+    "pair_address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+    "quote": "SOL",
+    "url": "https://dexscreener.com/solana/c8gr6auuq9hedsyjzoepncdjpojpzwqg5mtqbeounnwg"
+  },
+  "pair_age_days": 1041.6596282190478,
+  "total_liquidity_usd": 2593170.82,
+  "categories": [
+    "Decentralized Exchange (DEX)",
+    "Exchange-based Tokens",
+    "Decentralized Finance (DeFi)",
+    "Perpetuals",
+    "Solana Ecosystem",
+    "Launchpad",
+    "GMCI DeFi Index",
+    "Dex Aggregator",
+    "GMCI Index",
+    "Made in USA",
+    "Unichain Ecosystem"
+  ],
+  "cg_market_cap": 671292573,
+  "cg_total_volume": 38164032,
+  "cg_price_change_7d": -17.05927,
+  "cg_price_change_30d": -15.81665,
+  "homepage": null,
+  "cg_price_usd": 0.202214,
+  "cg_change_24h": -5.113082207697551,
+  "comparables": [
+    {
+      "id": "hyperliquid",
+      "symbol": "HYPE",
+      "market_cap": 14084869129,
+      "change_24h": -5.35317
+    },
+    {
+      "id": "uniswap",
+      "symbol": "UNI",
+      "market_cap": 2393552393,
+      "change_24h": -3.18412
+    },
+    {
+      "id": "aster-2",
+      "symbol": "ASTER",
+      "market_cap": 1014338082,
+      "change_24h": -0.38432
+    },
+    {
+      "id": "pump-fun",
+      "symbol": "PUMP",
+      "market_cap": 823255494,
+      "change_24h": -1.968
+    }
+  ],
+  "oc_price_usd": 0.2029968347,
+  "oc_fdv_usd": 1392859813.02717,
+  "oc_market_cap_usd": 673821441.683221,
+  "oc_total_reserve_usd": 3138277.7603279506,
+  "oc_volume_h24": 3447811.27231125,
+  "oc_pools_page1": 20,
+  "supply_ui": 6861485377.813954,
+  "sources": {
+    "dexscreener_pairs": 30,
+    "coingecko_contract_lookup": "CoinGecko Analyst API",
+    "coingecko_price": "CoinGecko Analyst API",
+    "coingecko_onchain": "CoinGecko Analyst API",
+    "solana_rpc_largest_error": "HTTPError: HTTP Error 429: Too Many Requests",
+    "solana_rpc_largest_fallback_error": "RuntimeError: no token accounts returned (IncompleteRead(490441737 bytes read))",
+    "solana_rpc": "https://api.mainnet-beta.solana.com"
+  },
+  "risk_flags": [
+    {
+      "level": "HIGH",
+      "note": "FDV/liquidity ratio is 1,020x (FDV $1.42B vs liquidity $1.39M): most supply is not backed by tradable depth."
+    }
+  ]
+}
